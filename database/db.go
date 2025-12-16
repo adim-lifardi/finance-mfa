@@ -12,7 +12,6 @@ import (
 var DB *sql.DB
 
 func Connect() error {
-	// Ambil konfigurasi dari environment variable
 	dbUser := os.Getenv("DB_USER")
 	dbPass := os.Getenv("DB_PASS")
 	dbHost := os.Getenv("DB_HOST")

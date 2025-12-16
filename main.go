@@ -15,7 +15,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// fungsi untuk generate secret key random
 func generateSecretKey(length int) string {
 	bytes := make([]byte, length)
 	if _, err := rand.Read(bytes); err != nil {
@@ -25,11 +24,10 @@ func generateSecretKey(length int) string {
 }
 
 func main() {
-	// Load .env file (kalau ada)
 	if err := godotenv.Load(); err != nil {
 		log.Println("Tidak menemukan file .env, pakai environment system")
 	}
-	// Koneksi ke database
+
 	if err := database.Connect(); err != nil {
 		log.Fatal("Gagal koneksi ke database:", err)
 	}
@@ -37,15 +35,13 @@ func main() {
 	// Ambil SECRET_KEY dari env, kalau kosong generate otomatis
 	secret := os.Getenv("SECRET_KEY")
 	if secret == "" {
-		secret = generateSecretKey(32) // panjang 32 byte
+		secret = generateSecretKey(32)
 		log.Println("SECRET_KEY kosong, generate otomatis:", secret)
 	}
 	services.SECRET_KEY = secret
 
-	// Inisialisasi DB di service
 	services.InitializeDB(database.DB)
 
-	// Setup Gin
 	router := gin.Default()
 
 	router.LoadHTMLGlob("templates/*")
@@ -73,7 +69,7 @@ func main() {
 			"user_type": userType,
 		})
 	})
-	// Middleware untuk cek login
+
 	auth := router.Group("/", middleware.AuthMiddleware())
 
 	auth.GET("/transactions", func(c *gin.Context) {
@@ -88,12 +84,10 @@ func main() {
 		c.HTML(200, "reports.html", nil)
 	})
 
-	// Register routes
 	routes.AuthRoutes(router)
 	routes.UserRoutes(router)
 	routes.FinanceRoutes(router)
 
-	// Jalankan server
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

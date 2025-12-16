@@ -148,7 +148,6 @@ func Logout() gin.HandlerFunc {
 		// Hapus cookie token dengan set maxAge = -1
 		c.SetCookie("token", "", -1, "/", "localhost", false, true)
 
-		// Bisa juga hapus refresh_token jika kamu pakai
 		c.SetCookie("refresh_token", "", -1, "/", "localhost", false, true)
 
 		c.Redirect(http.StatusFound, "/")
@@ -194,14 +193,14 @@ func VerifyOTP() gin.HandlerFunc {
 			return
 		}
 
-		// Generate token & refresh token pakai services
+		// Generate token & refresh token
 		token, refreshToken, err := services.GenerateAllTokens(input.Identifier, dbUser.UserType, dbUser.UserID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal generate token"})
 			return
 		}
 
-		// Update token di DB
+		// Update token
 		_ = services.UpdateAllTokens(token, refreshToken, dbUser.UserID)
 
 		// Simpan token ke cookie
@@ -217,7 +216,7 @@ func VerifyOTP() gin.HandlerFunc {
 func ResendOTP() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var input struct {
-			Identifier string `json:"identifier"` // bisa email atau username
+			Identifier string `json:"identifier"`
 		}
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Input tidak valid"})

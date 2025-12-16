@@ -11,7 +11,6 @@ import (
 	gomail "gopkg.in/gomail.v2"
 )
 
-// Pastikan user_type sesuai dengan role yang diizinkan
 func CheckUserType(c *gin.Context, role string) error {
 	userType := c.GetString("user_type")
 	if userType != role {
@@ -20,10 +19,9 @@ func CheckUserType(c *gin.Context, role string) error {
 	return nil
 }
 
-// Pastikan user hanya bisa akses resource miliknya sendiri
 func MatchUserTypeToUid(c *gin.Context, userId string) error {
 	userType := c.GetString("user_type")
-	uid := c.GetString("user_id") // konsisten dengan middleware
+	uid := c.GetString("user_id")
 
 	if userType == "USER" && uid != userId {
 		return errors.New("Unauthorized to access this resource")
@@ -60,7 +58,6 @@ func SendEmailOTP(to string, otp string) error {
 	m.SetHeader("Subject", "Kode OTP Login")
 	m.SetBody("text/plain", fmt.Sprintf("Kode OTP Anda adalah: %s", otp))
 
-	// Gmail SMTP
 	d := gomail.NewDialer("smtp.gmail.com", 587, email, appPassword)
 
 	return d.DialAndSend(m)

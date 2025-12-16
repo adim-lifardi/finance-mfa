@@ -7,7 +7,6 @@ import (
 )
 
 func AuthRoutes(incomingRoutes *gin.Engine) {
-	// Public routes (tidak butuh token)
 	incomingRoutes.POST("/register", controllers.Register())
 	incomingRoutes.POST("/login", controllers.Login())
 	incomingRoutes.GET("logout", controllers.Logout())

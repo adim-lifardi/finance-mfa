@@ -21,13 +21,12 @@ func AuthMiddleware() gin.HandlerFunc {
 		// Validasi token
 		claims, msg := services.ValidateToken(token)
 		if msg != "" {
-			// Token invalid atau expired
 			c.Redirect(http.StatusFound, "/login")
 			c.Abort()
 			return
 		}
 
-		// Simpan data user ke context
+		// Simpan data user
 		c.Set("email", claims.Email)
 		c.Set("user_type", claims.UserType)
 		c.Set("user_id", claims.UserID)
