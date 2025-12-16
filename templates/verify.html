@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Verifikasi OTP</title>
+    <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .otp-card {
+      background: #fff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      width: 350px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #1abc9c;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      transition: border-color 0.3s;
+      text-align: center;
+      font-size: 18px;
+      letter-spacing: 4px;
+    }
+
+    input:focus {
+      border-color: #1abc9c;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #1abc9c;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.3s;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #16a085;
+    }
+
+    #msg {
+      margin-top: 15px;
+      font-size: 14px;
+      color: red;
+    }
+
+    #countdown {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #34495e;
+    }
+
+    #resendBtn {
+      background: #3498db;
+    }
+    #resendBtn:hover {
+      background: #2980b9;
+    }
+    #resendBtn:disabled {
+      background: #95a5a6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="otp-card">
+    <h1>Verifikasi OTP</h1>
+    <form id="otpForm">
+      <label for="otp">Kode OTP</label>
+      <input type="text" id="otp" name="otp" maxlength="6" required>
+      <button type="submit">Verifikasi</button>
+    </form>
+
+    <div id="msg"></div>
+    <div id="countdown"></div>
+    <button id="resendBtn" disabled>Kirim Ulang OTP</button>
+  </div>
+
+  <script>
+    const form = document.getElementById('otpForm');
+    const msg = document.getElementById('msg');
+    const countdownEl = document.getElementById('countdown');
+    const resendBtn = document.getElementById('resendBtn');
+
+    // Ambil identifier (email/username) dari sessionStorage
+    const identifier = sessionStorage.getItem('login_identifier');
+    if (!identifier) {
+      msg.style.color = "red";
+      msg.textContent = "Identifier tidak ditemukan. Silakan login ulang.";
+    }
+
+    // Timer OTP (2 menit)
+    let expirySeconds = 120;
+    let timer = setInterval(updateCountdown, 1000);
+
+    function updateCountdown() {
+      if (expirySeconds <= 0) {
+        clearInterval(timer);
+        countdownEl.textContent = "OTP sudah expired.";
+        resendBtn.disabled = false;
+      } else {
+        const minutes = Math.floor(expirySeconds / 60);
+        const seconds = expirySeconds % 60;
+        countdownEl.textContent = `OTP akan expired dalam ${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
+        expirySeconds--;
+      }
+    }
+
+    // Submit OTP
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const otpValue = document.getElementById('otp').value.trim();
+      const payload = { identifier: identifier, otp: otpValue };
+
+      try {
+        const res = await fetch("/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.style.color = "green";
+          msg.textContent = "Login berhasil!";
+          window.location.href = "/dashboard";
+        } else {
+          msg.style.color = "red";
+          msg.textContent = data.error || "OTP salah atau expired.";
+        }
+      } catch (err) {
+        msg.style.color = "red";
+        msg.textContent = "Terjadi kesalahan jaringan: " + err.message;
+      }
+    });
+
+    // Kirim ulang OTP
+    resendBtn.addEventListener('click', async () => {
+      try {
+        const res = await fetch("/resend-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier: identifier })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          msg.style.color = "green";
+          msg.textContent = "OTP baru sudah dikirim ke email.";
+          expirySeconds = 120;
+          resendBtn.disabled = true;
+          clearInterval(timer);
+          timer = setInterval(updateCountdown, 1000);
+        } else {
+          msg.style.color = "red";
+          msg.textContent = data.error || "Gagal kirim ulang OTP.";
+        }
+      } catch (err) {
+        msg.style.color = "red";
+        msg.textContent = "Terjadi kesalahan jaringan: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

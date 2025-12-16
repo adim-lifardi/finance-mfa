@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Register</title>
+    <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .register-card {
+      background: #fff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      width: 380px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #3498db;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #2c3e50;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      transition: border-color 0.3s;
+    }
+
+    input:focus {
+      border-color: #3498db;
+      outline: none;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #3498db;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #2980b9;
+    }
+
+    #msg {
+      margin-top: 15px;
+      font-size: 14px;
+      color: red;
+    }
+
+    .login-link {
+      margin-top: 15px;
+      font-size: 14px;
+      color: #2c3e50;
+    }
+    .login-link a {
+      color: #3498db;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .login-link a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+<div class="register-card">
+    <h1>Register</h1>
+    <form id="registerForm">
+      <label>Username</label>
+      <input type="text" name="username" required>
+
+      <label>Email</label>
+      <input type="email" name="email" required>
+
+      <label>Password</label>
+      <input type="password" name="password" required>
+
+      <label>Phone</label>
+      <input type="tel" name="phone">
+
+      <button type="submit">Daftar</button>
+    </form>
+
+    <div id="msg" style="color:red; margin-top:10px;"></div>
+
+    <div class="login-link">
+      <p>Sudah punya akun? <a href="/login">Login</a></p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const msg = document.getElementById('msg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Validasi password minimal 6 karakter
+      if (form.password.value.length < 6) {
+        msg.textContent = "Password minimal 6 karakter!";
+        return;
+      }
+
+      const payload = {
+        username: form.username.value,
+        email: form.email.value,
+        password: form.password.value,
+        phone: form.phone.value,
+      };
+
+      try {
+        const res = await fetch('/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          msg.style.color = "green";
+          msg.textContent = "Registrasi berhasil. Silakan login.";
+          setTimeout(() => { window.location.href = '/login'; }, 1000);
+        } else {
+          msg.style.color = "red";
+          msg.textContent = data.error || "Registrasi gagal";
+        }
+      } catch (err) {
+        msg.style.color = "red";
+        msg.textContent = "Terjadi kesalahan jaringan: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

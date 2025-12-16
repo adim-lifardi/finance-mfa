@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Budget Bulanan</title>
+ <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f9;
+      color: #2c3e50;
+    }
+
+    /* Navbar */
+    .navbar {
+      background-color: #2c3e50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .navbar a {
+      color: #ecf0f1;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 4px;
+      transition: background 0.3s;
+    }
+    .navbar a:hover { background-color: #34495e; }
+    .navbar a.active { background-color: #1abc9c; color: #fff; }
+
+    /* Container */
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    h1, h2 {
+      color: #1abc9c;
+      margin-bottom: 20px;
+    }
+
+    /* Form */
+    form label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 6px;
+    }
+    form input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      transition: border-color 0.3s;
+    }
+    form input:focus {
+      border-color: #1abc9c;
+      outline: none;
+    }
+    form button {
+      background-color: #1abc9c;
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.3s;
+    }
+    form button:hover {
+      background-color: #16a085;
+    }
+
+    /* Budget List */
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    ul li {
+      background: #f9f9f9;
+      margin-bottom: 10px;
+      padding: 12px 16px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .budget-category {
+      font-weight: bold;
+    }
+    .budget-limit {
+      color: #16a085;
+    }
+    .action-btn {
+      margin-left: 10px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.3s;
+    }
+    .edit-btn { background: #3498db; color: #fff; }
+    .edit-btn:hover { background: #2980b9; }
+    .delete-btn { background: #e74c3c; color: #fff; }
+    .delete-btn:hover { background: #c0392b; }
+  </style>
+
+</head>
+<body>
+   <div class="navbar">
+    <div>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/transactions">Transaksi</a>
+      <a href="/budgets" class="active">Budgeting</a>
+      <a href="/reports">Laporan</a>
+    </div>
+    <a href="/logout">Logout</a>
+  </div>
+
+  <div class="container">
+    <h1>Atur Budget Bulanan</h1>
+    <form id="budgetForm">
+      <label>Kategori:</label>
+      <input type="text" id="category" required>
+
+      <label>Batas Pengeluaran:</label>
+      <input type="number" id="limit" required>
+
+      <button type="submit">Simpan Budget</button>
+    </form>
+
+    <h2>Budget Bulan Ini</h2>
+    <ul id="budgetList"></ul>
+  </div>
+
+  <script>
+    // Tambah budget
+    document.getElementById("budgetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        category: document.getElementById("category").value,
+        limit_amount: parseFloat(document.getElementById("limit").value),
+        month: new Date().toISOString().slice(0,7) // YYYY-MM
+      };
+      const res = await fetch("/api/budgets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      alert(data.message || data.error);
+      loadBudgets();
+    });
+
+    // Load budgets
+    async function loadBudgets() {
+      const res = await fetch("/api/budgets?month=" + new Date().toISOString().slice(0,7));
+      if (!res.ok) {
+        document.getElementById("budgetList").innerHTML = "<li>Silakan login ulang.</li>";
+        return;
+      }
+      const data = await res.json();
+      const list = document.getElementById("budgetList");
+      list.innerHTML = "";
+      data.budgets.forEach(b => {
+        const li = document.createElement("li");
+        li.textContent = `${b.category}: Rp${b.limit_amount}`;
+
+        // Tombol Edit
+        const editBtn = document.createElement("button");
+        editBtn.textContent = "Edit";
+        editBtn.className = "action-btn";
+        editBtn.onclick = async () => {
+          const newLimit = prompt("Masukkan limit baru:", b.limit_amount);
+          if (newLimit) {
+            const payload = {
+              category: b.category,
+              limit_amount: parseFloat(newLimit),
+              month: b.month
+            };
+            const res = await fetch(`/api/budgets/${b.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message || data.error);
+            loadBudgets();
+          }
+        };
+
+        // Tombol Delete
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "Hapus";
+        delBtn.className = "action-btn";
+        delBtn.onclick = async () => {
+          if (confirm("Hapus budget ini?")) {
+            const res = await fetch(`/api/budgets/${b.id}`, { method: "DELETE" });
+            const data = await res.json();
+            alert(data.message || data.error);
+            loadBudgets();
+          }
+        };
+
+        li.appendChild(editBtn);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+    }
+    loadBudgets();
+  </script>
+</body>
+</html>
