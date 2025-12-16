@@ -205,6 +205,7 @@ func VerifyOTP() gin.HandlerFunc {
 
 		// Simpan token ke cookie
 		c.SetCookie("token", token, 3600, "/", "localhost", false, true)
+		c.SetCookie("refresh_token", refreshToken, 7*24*3600, "/", "localhost", false, true)
 
 		// Hapus OTP setelah berhasil
 		_, _ = database.DB.Exec(`UPDATE users SET otp_code = NULL, otp_expiry = NULL WHERE user_id = ?`, dbUser.UserID)

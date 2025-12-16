@@ -89,10 +89,10 @@ func UpdateAllTokens(token string, refreshToken string, userID int) error {
 	}
 
 	query := `
-        UPDATE users
-        SET token = ?, refresh_token = ?, updated_at = NOW()
-        WHERE id = ?
-    `
+    UPDATE users
+    SET token = ?, refresh_token = ?, updated_at = NOW()
+    WHERE user_id = ?
+	`
 
 	_, err := DB.Exec(query, token, refreshToken, userID)
 	if err != nil {
